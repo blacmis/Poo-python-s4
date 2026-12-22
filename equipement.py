@@ -1,25 +1,33 @@
-from datetime import date
+
+from abc import ABC, abstractmethod
 
 
-class Equipement:
+class Equipement(ABC):
 
     # Attributs de classe
+    type_eq = "Équipement"
     garantie_jours = 730
     ETATS_AUTORISES = ("neuf", "en service", "en panne")
 
     # Constructeur
-    def __init__(self, identifiant, type_eq, date_achat, etat="neuf"):
+    def __init__(self, identifiant, date_achat, etat="neuf"):
         if not self.identifiant_valide(identifiant):
             raise ValueError(
                 f"Identifiant invalide : {identifiant!r}"
             )
 
         self._identifiant = identifiant
-        self.type_eq = type_eq
         self.date_achat = date_achat
-
-        # Validation de l'état dès la création
         self.etat = etat
+
+    # Méthode abstraite : coût annuel de maintenance
+    @abstractmethod
+    def cout_maintenance(self):
+        pass
+
+    # Méthode concrète : description
+    def description(self):
+        return f"[{self.identifiant}] {self.type_eq} - {self.etat}"
 
     # Méthode statique : validation de l'identifiant
     @staticmethod
@@ -29,17 +37,6 @@ class Equipement:
             and len(identifiant) == 3
             and identifiant[0] == "E"
             and identifiant[1:].isdigit()
-        )
-
-    # Méthode de classe : création depuis une ligne
-    @classmethod
-    def depuis_ligne(cls, ligne):
-        identifiant, type_eq, texte_date, etat = ligne.split(";")
-        return cls(
-            identifiant,
-            type_eq,
-            date.fromisoformat(texte_date),
-            etat
         )
 
     # Propriété identifiant : lecture seule
@@ -71,8 +68,7 @@ class Equipement:
     # Représentation pour le développeur
     def __repr__(self):
         return (
-            f"Equipement({self.identifiant!r}, "
-            f"{self.type_eq!r}, "
+            f"{type(self).__name__}({self.identifiant!r}, "
             f"{self.date_achat!r}, "
             f"{self.etat!r})"
         )
@@ -121,3 +117,17 @@ class Equipement:
             self.est_en_panne()
             or self.garantie_expiree(aujourd_hui)
         )
+class Ordinateur(Equipement):
+
+    type_eq = "Ordinateur"
+
+    def __init__(self, identifiant, date_achat, portable, etat="neuf"):
+        super().__init__(identifiant, date_achat, etat)
+        self.portable = portable
+
+    def cout_maintenance(self):
+        return 80 if self.portable else 55
+
+    def description(self):
+        type_ordinateur = "portable" if self.portable else "fixe"
+        return f"{super().description()} ({type_ordinateur})"
