@@ -1,55 +1,66 @@
-"""Séance 3 - Démonstration de la classe Equipement sécurisée."""
+"""Séance 4 - Démonstration de la hiérarchie d'équipements."""
 
-from equipement import Equipement
+from datetime import date
 
-LIGNES = [
-    "E01;Ordinateur;2023-03-15;neuf",
-    "E02;Serveur;2021-09-01;en service",
-    "E03;Imprimante;2025-06-20;neuf",
-    "E04;Ordinateur;2024-11-05;en service",
-    "E05;Scanner;2022-02-10;cassé",
-    "X;Routeur;2022-02-10;neuf",
-    "E06;Switch;2024-13-01;neuf",
-]
+from equipement import Equipement, Ordinateur, Serveur, Imprimante
 
 
-def charger_parc(lignes):
-    """Construit la liste d'équipements, en ignorant les lignes invalides."""
-    parc = []
-    for ligne in lignes:
-        try:
-            parc.append(Equipement.depuis_ligne(ligne))
-        except ValueError as erreur:
-            print(f"Ligne ignorée ({ligne}) : {erreur}")
-    return parc
+class ContratSupport:
+    """N'est pas un équipement, mais sait donner un coût de maintenance."""
+
+    def cout_maintenance(self):
+        return 500
+
+
+def cout_total(elements):
+    total = 0
+    for element in elements:
+        total += element.cout_maintenance()
+    return total
+
+
+def creer_parc():
+    return [
+        Ordinateur("E01", date(2023, 3, 15), True),
+        Serveur("E02", date(2021, 9, 1), 4, "en service"),
+        Imprimante("E03", date(2025, 6, 20), True),
+        Ordinateur("E04", date(2024, 11, 5), False, "en service"),
+        Imprimante("E05", date(2022, 2, 10), False),
+    ]
 
 
 def main():
-    print("--- Chargement ---")
-    parc = charger_parc(LIGNES)
-    print(f"{len(parc)} équipements chargés")
+    parc = creer_parc()
 
-    print("--- Parc trié par date d'achat ---")
+    print("--- Descriptions (polymorphisme) ---")
+    for equipement in parc:
+        print(equipement.description())
+
+    print("--- Maintenance annuelle, du plus ancien au plus récent ---")
     for equipement in sorted(parc):
-        print(equipement.date_achat.isoformat(), equipement)
-    print("Plus ancien :", min(parc).identifiant)
-    print("Plus récent :", max(parc).identifiant)
+        print(f"{equipement.identifiant} {equipement.type_eq} "
+              f"{equipement.cout_maintenance()} €")
+    print(f"Total : {cout_total(parc)} €")
 
-    print("--- Opérations refusées ---")
-    pc = parc[0]
+    print("--- Filtrer par type avec isinstance ---")
+    serveurs = [e for e in parc if isinstance(e, Serveur)]
+    for serveur in serveurs:
+        print(f"Serveur : {serveur.identifiant} {serveur.nb_baies} baies")
+
+    print("--- Duck typing ---")
+    print(f"Parc + contrat : {cout_total(parc + [ContratSupport()])} €")
+
+    print("--- Cas refusés ---")
     try:
-        pc.etat = "xyz"
+        Equipement("E99", date(2024, 1, 1))
+    except TypeError as erreur:
+        print("Refusé :", erreur)
+    try:
+        Imprimante("E06", date(2024, 1, 1), True, "cassé")
     except ValueError as erreur:
         print("Refusé :", erreur)
-    try:
-        pc.identifiant = "Z9"
-    except AttributeError as erreur:
-        print("Refusé :", erreur)
 
-    print("--- Égalité ---")
-    copie = Equipement("E01", "Ordinateur", parc[1].date_achat)
-    print(pc == copie, pc is copie, hash(pc) == hash(copie))
-    print(len({pc, copie}), "équipement distinct dans l'ensemble")
+    print(repr(serveurs[0]))
 
 
 if __name__ == "__main__":
