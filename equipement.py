@@ -131,3 +131,32 @@ class Ordinateur(Equipement):
     def description(self):
         type_ordinateur = "portable" if self.portable else "fixe"
         return f"{super().description()} ({type_ordinateur})"
+    
+class Serveur(Equipement):
+
+    type_eq = "Serveur"
+
+    def __init__(self, identifiant, date_achat, nb_baies, etat="neuf"):
+        super().__init__(identifiant, date_achat, etat)
+        self.nb_baies = nb_baies
+
+    def cout_maintenance(self):
+        return 250 + (40 * self.nb_baies)
+
+    def description(self):
+        return f"{super().description()} ({self.nb_baies} baies)"
+
+class Imprimante(Equipement):
+
+    type_eq = "Imprimante"
+
+    def __init__(self, identifiant, date_achat, reseau, etat="neuf"):
+        super().__init__(identifiant, date_achat, etat)
+        self.reseau = reseau
+
+    def cout_maintenance(self):
+        return 45 if self.reseau else 25
+
+    def description(self):
+        connexion = "connexion réseau" if self.reseau else "connexion locale"
+        
